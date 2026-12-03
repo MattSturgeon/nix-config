@@ -46,6 +46,9 @@ in
           "editor.fontSize" = 14;
           "editor.fontLigatures" = true;
 
+          # Git
+          "git.confirmSync" = false;
+
           # Terminal
           # TODO use common config
           "terminal.external.linuxExec" = "kitty";
