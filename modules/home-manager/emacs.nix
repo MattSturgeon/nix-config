@@ -81,6 +81,12 @@ in
               log "No Doom Emacs config found"
             fi
 
+            # Avoid blocking every boot by only syncing on initial activation.
+            if [[ -v oldGenPath && $oldGenPath == "$newGenPath" ]]; then
+              log "Doom already synced for generation $newGenPath"
+              return
+            fi
+
             # Sync
             "$emacs"/bin/doom sync -b
 
