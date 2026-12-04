@@ -1,0 +1,38 @@
+diff --git a/packages/core/src/github-copilot/models.ts b/packages/core/src/github-copilot/models.ts
+index 6c823e4..e485382 100644
+--- a/packages/core/src/github-copilot/models.ts
++++ b/packages/core/src/github-copilot/models.ts
+@@ -9,6 +9,8 @@ import { Provider } from "../provider.js"
+ const RemoteModel = Schema.Struct({
+   model_picker_enabled: Schema.Boolean,
+   is_chat_fallback: Schema.optional(Schema.Boolean),
++  // Copilot Free flags its Auto model this way instead of sending billing.auto_discount.
++  auto: Schema.optional(Schema.Boolean),
+   id: Schema.String,
+   name: Schema.String,
+   version: Schema.String,
+@@ -129,7 +131,9 @@ export function derive(baseURL: string, remote: Snapshot, existing: readonly Mod
+ export const auto = Model.ID.make("auto")
+ 
+ export function autoModel(baseURL: string, remote: Snapshot) {
+-  const pool = Array.from(remote.values()).filter((model) => model.billing?.auto_discount !== undefined)
++  const pool = Array.from(remote.values()).filter(
++    (model) => model.auto === true || model.billing?.auto_discount !== undefined,
++  )
+   if (pool.length === 0) return
+   const route = routeFor(auto, "chat", baseURL)
+   const limits = pool.map((model) => model.capabilities.limits)
+diff --git a/packages/core/src/plugin/provider/github-copilot.ts b/packages/core/src/plugin/provider/github-copilot.ts
+index e352f5a..0afeff0 100644
+--- a/packages/core/src/plugin/provider/github-copilot.ts
++++ b/packages/core/src/plugin/provider/github-copilot.ts
+@@ -362,7 +362,8 @@ export const GithubCopilotPlugin = define({
+         }
+       const models = Array.from(loaded.models.values())
+       const fallback =
+-        models.find((model) => model.is_chat_fallback) ?? models.find((model) => model.billing?.auto_discount)
++        models.find((model) => model.is_chat_fallback) ??
++        models.find((model) => model.auto || model.billing?.auto_discount)
+       // Retry routing soon when the router fails or picks a model this client cannot serve.
+       return fallback && { model: fallback.id, account: loaded.token, until: now + 5 * 60_000 }
+     })

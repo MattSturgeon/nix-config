@@ -4,7 +4,7 @@
     services.ollama.enable = true;
 
     environment.systemPackages = [
-      pkgs.opencode
+      (pkgs.callPackage ../../packages/opencode { })
     ];
   };
 }
