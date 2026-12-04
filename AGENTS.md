@@ -8,6 +8,7 @@ This is a personal Nix flake for NixOS and Home Manager, not a general-purpose r
 - `modules/common/`, `modules/nixos/`, and `modules/home-manager/` contain shared modules. Their contents are collected by `modules/flake-module.nix`; inspect that module before changing how modules are discovered or exposed.
 - `packages/` contains local package definitions. Register new flake packages in `packages/flake-module.nix`.
 - `isos/` defines the installer ISO; `nvim/`, `devshell/`, `lib/`, and `treefmt/` define other flake components.
+- `AGENTS_GLOBAL.md` is the shared personal instruction source installed by Home Manager for OpenCode, Codex, Claude Code, and VS Code Copilot.
 - Home Manager is integrated into the NixOS hosts. There are currently no standalone `homeConfigurations` entries.
 - Flake inputs are pinned in `flake.lock`. Do not update inputs or rewrite the lock file unless requested.
 
