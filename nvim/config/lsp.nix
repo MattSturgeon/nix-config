@@ -54,6 +54,7 @@
       ts_ls.enable = true; # TypeScript & JavaScript
       zls.enable = true; # Zig
       rust_analyzer.enable = true;
+      tinymist.enable = true; # Typst
     };
   };
 
