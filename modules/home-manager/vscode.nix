@@ -75,6 +75,13 @@ in
 
           "vim.normalModeKeyBindings" = [
             {
+              before = [
+                "<leader>"
+                "<leader>"
+              ];
+              commands = [ "workbench.action.showCommands" ];
+            }
+            {
               # Shift-K to show "hover" documentation
               before = [ "K" ];
               after = [
