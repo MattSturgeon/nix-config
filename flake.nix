@@ -72,6 +72,11 @@
       inputs.flake-compat.follows = "flake-compat";
     };
 
+    nix-vscode-extensions = {
+      url = "github:nix-community/nix-vscode-extensions";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     tmux-which-key = {
       url = "github:alexwforsythe/tmux-which-key";
       flake = false;
