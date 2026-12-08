@@ -89,6 +89,14 @@ in
               ];
               commands = [ "editor.action.goToImplementation" ];
             }
+            {
+              before = [
+                "<leader>"
+                "r"
+                "n"
+              ];
+              commands = [ "editor.action.rename" ];
+            }
           ];
         };
 
