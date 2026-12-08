@@ -2,11 +2,16 @@
   pkgs,
   lib,
   config,
+  inputs,
   ...
 }:
 let
   inherit (lib) mkEnableOption mkIf;
   cfg = config.custom.editors;
+
+  inherit (inputs.nix-vscode-extensions.extensions.${pkgs.stdenv.hostPlatform.system})
+    vscode-marketplace
+    ;
 in
 {
   options.custom.editors = {
@@ -164,6 +169,9 @@ in
           davidanson.vscode-markdownlint # Markdown language support (preview is already builtin to vscode)
           bierner.emojisense # 😄 emoji completion
           bierner.markdown-emoji # Support :emoji: syntax in markdown
+
+          # AI
+          vscode-marketplace.ltmoerdani.opencode-copilot-chat # OpenCode Zen models in 'chat'
         ];
       };
     };
