@@ -97,6 +97,14 @@ in
               ];
               commands = [ "editor.action.rename" ];
             }
+            # 'QuickFix' code actions
+            {
+              before = [
+                "g"
+                "a"
+              ];
+              commands = [ "editor.action.quickFix" ];
+            }
           ];
         };
 
