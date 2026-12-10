@@ -60,6 +60,11 @@ in
           "terminal.integrated.defaultProfile.linux" = "fish";
           "terminal.integrated.gpuAcceleration" = "on";
 
+          # AI Agents
+          "extensions.supportAgentsWindow" = {
+            "ltmoerdani.opencode-copilot-chat" = true;
+          };
+
           # Vim
           "vim.leader" = " ";
           "editor.cursorSurroundingLines" = 8; # scrolloff
