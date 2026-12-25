@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=65", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vanilla-tweaks-cli"
+version = "0.1.0"
+description = "Update Vanilla Tweaks datapacks and resource packs"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+
+[project.scripts]
+vanilla-tweaks = "vanilla_tweaks:main"
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.4",
+    "ty>=1.1.0",
+]
+
+[tool.setuptools]
+py-modules = ["vanilla_tweaks"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ty.environment]
+python-version = "3.11"

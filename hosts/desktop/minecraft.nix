@@ -9,7 +9,7 @@
 let
   inherit (pkgs.stdenv.hostPlatform) system;
   inherit (inputs.nix-minecraft.legacyPackages.${system}) minecraftServers;
-  inherit (self.packages.${system}) quad-modpack;
+  inherit (self.packages.${system}) quad-modpack vanilla-tweaks;
 
   minecraft-archive = self.packages.${system}.minecraft-archive.overrideAttrs {
     serversDir = config.services.minecraft-servers.dataDir;
@@ -55,7 +55,10 @@ in
     };
   };
 
-  environment.systemPackages = [ minecraft-archive ];
+  environment.systemPackages = [
+    minecraft-archive
+    vanilla-tweaks
+  ];
 
   # Give matt read access to minecraft data
   users.users.matt.extraGroups = [ "minecraft" ];
