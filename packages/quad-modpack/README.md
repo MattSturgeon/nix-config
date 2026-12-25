@@ -1,6 +1,7 @@
 # Quad world modpack
 
 This directory manages mods installed on `desktop`'s 'Quad' Minecraft server, using [Packwiz](https://github.com/packwiz/packwiz).
+It also serves as the source-of-truth for the Minecraft version to use, as the nix-minecraft server is derived from [`pack.toml`](./pack.toml)
 
 [`default.nix`](./default.nix) provides a link-farm containing all files in the modpack, fetched from the pinned URLs+hashes. It can be built using `nix build .#quad-modpack`.
 
