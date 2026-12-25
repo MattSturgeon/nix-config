@@ -21,6 +21,12 @@ The script discovers installed packs from the server directories:
 
 Unrecognized pack entries are reported as unmanaged and left untouched.
 
+List installed packs without contacting Vanilla Tweaks:
+
+```console
+vanilla-tweaks list
+```
+
 Refresh the installed packs for their current Minecraft version:
 
 ```console
