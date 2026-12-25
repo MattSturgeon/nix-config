@@ -2,7 +2,7 @@
 
 A CLI package to update Vanilla Tweaks datapacks and resource packs installed in a Minecraft server.
 
-By default, it targets my Quad server installed at `/srv/minecraft/quad` on `desktop`.
+It discovers servers under `/srv/minecraft` by default and auto-selects the server when only one is installed, so no server name is needed for my single-server `desktop` setup.
 
 ## Motivation
 
@@ -14,6 +14,20 @@ Vanilla Tweaks is a poor fit: its download endpoints are ephemeral and cannot be
 If installed or available in a dev shell, run `vanilla-tweaks`.
 From this repo, use `nix run .#vanilla-tweaks -- --help` or `nix shell .#vanilla-tweaks -c vanilla-tweaks --help`.
 
+List detected servers:
+
+```console
+vanilla-tweaks list-servers
+```
+
+Pack commands take an optional server name; if omitted, the only detected server is used:
+
+```console
+vanilla-tweaks list [server]
+vanilla-tweaks update [server]
+vanilla-tweaks upgrade 26.4 [server]
+```
+
 The script discovers installed packs from the server directories:
 
 - Datapacks are recognized by the `name v<version> (MC <version>).zip` filename convention.
@@ -21,19 +35,14 @@ The script discovers installed packs from the server directories:
 
 Unrecognized pack entries are reported as unmanaged and left untouched.
 
-List installed packs without contacting Vanilla Tweaks:
-
-```console
-vanilla-tweaks list
-```
-
-Refresh the installed packs for their current Minecraft version:
+`list` shows installed packs without contacting Vanilla Tweaks.
+`update` refreshes the installed packs for their current Minecraft version:
 
 ```console
 vanilla-tweaks update
 ```
 
-Retarget the installed packs to another Minecraft version:
+`upgrade` retargets the installed packs to another Minecraft version:
 
 ```console
 vanilla-tweaks upgrade 26.4
@@ -54,8 +63,10 @@ vanilla-tweaks --output-dir /tmp/vt-stage update
 
 Staged output is written under `/tmp/vt-stage/datapacks` and `/tmp/vt-stage/resourcepacks`.
 
-Use `--server-dir` to select another server directory (default `/srv/minecraft/quad`); the world directory is read from `level-name` in `server.properties`.
+Use `--servers-dir` to select another servers directory (default `/srv/minecraft`).
+Servers are discovered by `server.properties` or a world directory containing `level.dat`; the world directory is read from `level-name` in `server.properties` when available, otherwise inferred when there is a single world directory.
 `--datapacks-dir`, `--resourcepacks-dir`, and `--resourcepack-filename` override the derived pack paths and resourcepack filename.
+The package installs bash, fish, and zsh completion definitions, including tab completion for server names.
 
 The script uses Vanilla Tweaks' internal picker endpoints (`dcategories.json`/`rpcategories.json` and the `zipdatapacks.php`/`zipresourcepacks.php` POST endpoints), which are not a documented public API.
 If they change or fail, update the packs manually from the [data pack picker](https://vanillatweaks.net/picker/datapacks/) or [resource pack picker](https://vanillatweaks.net/picker/resource-packs/).

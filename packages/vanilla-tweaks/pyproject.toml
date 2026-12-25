@@ -9,6 +9,10 @@ description = "Update Vanilla Tweaks datapacks and resource packs"
 requires-python = ">=3.11"
 license = { text = "MIT" }
 
+dependencies = [
+    "argcomplete>=3.1.0",
+]
+
 [project.scripts]
 vanilla-tweaks = "vanilla_tweaks:main"
 

@@ -1,3 +1,4 @@
+# PYTHON_ARGCOMPLETE_OK
 """Update Vanilla Tweaks data packs and resource packs installed in a server."""
 
 from __future__ import annotations
@@ -18,7 +19,9 @@ import urllib.request
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import Any
+from typing import Any, cast
+
+import argcomplete
 
 
 def project_metadata() -> tuple[str, str]:
@@ -52,7 +55,7 @@ KINDS = {
     },
 }
 
-DEFAULT_SERVER_DIR = Path("/srv/minecraft/quad")
+DEFAULT_SERVERS_DIR = Path("/srv/minecraft")
 DATAPACK_FILENAME_RE = re.compile(
     r"^(?P<name>.+) v(?P<version>\S+) \(MC (?P<minecraft>[^)]+)\)\.zip$"
 )
@@ -85,6 +88,32 @@ def normalize_minecraft_version(version: str) -> str:
     """Map a Minecraft release version to the major.minor version used by VT."""
     parts = version.split(".")
     return ".".join(parts[:2]) if len(parts) >= 3 else version
+
+
+def find_world_directories(server_dir: Path) -> list[Path]:
+    """Return immediate subdirectories that look like Minecraft worlds."""
+    try:
+        children = list(server_dir.iterdir())
+    except OSError:
+        return []
+    return sorted(path for path in children if path.is_dir() and (path / "level.dat").is_file())
+
+
+def list_servers(servers_dir: Path) -> list[str]:
+    """Return a sorted list of server directories."""
+    if not servers_dir.is_dir():
+        return []
+    servers = []
+    for path in servers_dir.iterdir():
+        if not path.is_dir():
+            continue
+        if (path / "server.properties").is_file() or find_world_directories(path):
+            servers.append(path.name)
+    return sorted(servers)
+
+
+def servers_completer(prefix: str, parsed_args: argparse.Namespace, **_: Any) -> list[str]:
+    return [server for server in list_servers(parsed_args.servers_dir) if server.startswith(prefix)]
 
 
 def http_request(url: str, form: dict[str, str] | None = None) -> bytes:
@@ -318,29 +347,52 @@ def derive_minecraft_version(
 
 def read_level_name(server_dir: Path) -> str:
     properties = server_dir / "server.properties"
-    if not properties.is_file():
-        return "world"
-    try:
-        lines = properties.read_text().splitlines()
-    except OSError as exc:
-        raise Error(f"Could not read {properties}: {exc}") from exc
+    if properties.is_file():
+        try:
+            lines = properties.read_text().splitlines()
+        except OSError as exc:
+            raise Error(f"Could not read {properties}: {exc}") from exc
 
-    for raw in lines:
-        line = raw.strip()
-        if not line or line.startswith(("#", "!")):
-            continue
-        key, sep, value = line.partition("=")
-        if sep and key.strip() == "level-name":
-            return value.strip() or "world"
+        for raw in lines:
+            line = raw.strip()
+            if not line or line.startswith(("#", "!")):
+                continue
+            key, sep, value = line.partition("=")
+            if sep and key.strip() == "level-name":
+                return value.strip() or "world"
+
+    worlds = find_world_directories(server_dir)
+    if len(worlds) == 1:
+        return worlds[0].name
     return "world"
 
 
+def resolve_server_dir(args: argparse.Namespace) -> Path:
+    servers = list_servers(args.servers_dir)
+    if args.server is not None:
+        if args.server not in servers:
+            available = f" (available: {', '.join(servers)})" if servers else ""
+            raise Error(f"Unknown server {args.server!r} under {args.servers_dir}{available}")
+        return args.servers_dir / args.server
+    if not servers:
+        raise Error(f"No Minecraft servers found under {args.servers_dir}")
+    if len(servers) > 1:
+        raise Error(
+            f"Multiple Minecraft servers found under {args.servers_dir}: "
+            f"{', '.join(servers)}; specify one"
+        )
+    return args.servers_dir / servers[0]
+
+
 def resolve_directories(args: argparse.Namespace) -> tuple[Path, Path]:
-    server_dir = args.server_dir
     datapacks_dir = args.datapacks_dir
+    resourcepacks_dir = args.resourcepacks_dir
+    if datapacks_dir is not None and resourcepacks_dir is not None:
+        return datapacks_dir, resourcepacks_dir
+
+    server_dir = resolve_server_dir(args)
     if datapacks_dir is None:
         datapacks_dir = server_dir / read_level_name(server_dir) / "datapacks"
-    resourcepacks_dir = args.resourcepacks_dir
     if resourcepacks_dir is None:
         resourcepacks_dir = server_dir / "resourcepacks"
     return datapacks_dir, resourcepacks_dir
@@ -470,6 +522,12 @@ def discover_server_packs(
     return datapacks_dir, resourcepacks_dir, datapack_refs, resourcepack_ref
 
 
+def cmd_list_servers(args: argparse.Namespace) -> int:
+    for server in list_servers(args.servers_dir):
+        print(server)
+    return 0
+
+
 def cmd_list(args: argparse.Namespace) -> int:
     datapacks_dir, resourcepacks_dir, datapack_refs, resourcepack_ref = discover_server_packs(args)
     if not datapack_refs and resourcepack_ref is None:
@@ -582,13 +640,22 @@ def add_directory_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--datapacks-dir",
         type=Path,
-        help="override the datapacks directory derived from --server-dir",
+        help="override the datapacks directory derived from --servers-dir/server",
     )
     parser.add_argument(
         "--resourcepacks-dir",
         type=Path,
-        help="override the resourcepacks directory derived from --server-dir",
+        help="override the resourcepacks directory derived from --servers-dir/server",
     )
+
+
+def add_server_argument(parser: argparse.ArgumentParser) -> None:
+    argument = parser.add_argument(
+        "server",
+        nargs="?",
+        help="server under --servers-dir (auto-selected if only one)",
+    )
+    cast(Any, argument).completer = servers_completer
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -602,10 +669,10 @@ def build_parser() -> argparse.ArgumentParser:
         version=f"%(prog)s {__version__}",
     )
     parser.add_argument(
-        "--server-dir",
+        "--servers-dir",
         type=Path,
-        default=DEFAULT_SERVER_DIR,
-        help=f"server directory (default: {DEFAULT_SERVER_DIR})",
+        default=DEFAULT_SERVERS_DIR,
+        help=f"Minecraft servers directory (default: {DEFAULT_SERVERS_DIR})",
     )
     parser.add_argument(
         "--output-dir",
@@ -615,7 +682,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     subparsers = parser.add_subparsers(dest="command", required=True)
 
+    subparsers.add_parser("list-servers", help="list available Minecraft servers")
+
     list_parser = subparsers.add_parser("list", help="list installed Vanilla Tweaks packs")
+    add_server_argument(list_parser)
     add_directory_options(list_parser)
 
     for command, help_text in (
@@ -628,6 +698,7 @@ def build_parser() -> argparse.ArgumentParser:
                 "minecraft_version",
                 help="Minecraft version (e.g. 26.4; 26.4.1 is normalized to 26.4)",
             )
+        add_server_argument(subparser)
         subparser.add_argument(
             "--dry-run",
             "-n",
@@ -640,6 +711,9 @@ def build_parser() -> argparse.ArgumentParser:
             help="override the resourcepack filename template ({minecraft} is replaced)",
         )
 
+    if os.environ.get("_ARGCOMPLETE"):
+        argcomplete.autocomplete(parser)
+
     return parser
 
 
@@ -647,6 +721,8 @@ def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
     try:
+        if args.command == "list-servers":
+            return cmd_list_servers(args)
         if args.command == "list":
             return cmd_list(args)
         return cmd_update_or_upgrade(args)
