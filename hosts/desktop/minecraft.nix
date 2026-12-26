@@ -34,9 +34,10 @@ in
           in
           minecraftServers.${attrName}.override (old: {
             loaderVersion = quad-modpack.pack.versions.fabric;
-            jre_headless = lib.warnIf (
-              lib.versions.major old.jre_headless.version == "25"
-            ) "nix-minecraft is using Java 25, override is now redundant" pkgs.openjdk25_headless;
+            jre_headless =
+              lib.warnIf (lib.versionAtLeast old.jre_headless.version "25")
+                "nix-minecraft is using Java ${old.jre_headless.version}, override is now redundant"
+                pkgs.openjdk25_headless;
           });
         jvmOpts = "-Xmx4G -Xms1G";
         serverProperties = {
