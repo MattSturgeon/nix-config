@@ -44,7 +44,7 @@ in
       prismlauncher
       steam-run
       inputs.umu-launcher.packages.${system}.default
-      mcpelauncher-ui-qt
+      inputs.minecraft-bedrock.packages.${system}.default
       mangohud
       goverlay # mangohud config GUI
       packwiz # Manage MC modpacks
