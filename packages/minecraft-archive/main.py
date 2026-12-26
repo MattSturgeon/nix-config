@@ -9,10 +9,8 @@ mc-archive: Archive Minecraft server worlds.
 - Default server directory: /srv/minecraft
 """
 
-import argcomplete
 import argparse
 import datetime
-import nbtlib
 import os
 import sys
 import tarfile
@@ -20,6 +18,9 @@ import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from io import BytesIO
 from pathlib import Path
+
+import argcomplete
+import nbtlib
 from tqdm import tqdm
 
 TIMESTAMP_FORMAT = "%Y-%m-%d--%H-%M-%S"
@@ -40,33 +41,58 @@ class ProgressFile:
         return data
 
 
+def find_world_directories(server_dir: Path) -> list[Path]:
+    """Return immediate subdirectories that look like Minecraft worlds."""
+    try:
+        children = list(server_dir.iterdir())
+    except OSError:
+        return []
+    return sorted(p for p in children if p.is_dir() and (p / "level.dat").is_file())
+
+
 def list_servers(servers_dir: Path) -> list[str]:
-    """Return a sorted list of server directories containing server.properties."""
+    """Return a sorted list of server directories."""
     if not servers_dir.is_dir():
         return []
-    return sorted(
-        p.name
-        for p in servers_dir.iterdir()
-        if p.is_dir() and (p / "server.properties").is_file()
-    )
+    try:
+        entries = list(servers_dir.iterdir())
+    except OSError:
+        return []
+    servers = []
+    for p in entries:
+        if not p.is_dir():
+            continue
+        if (p / "server.properties").is_file() or find_world_directories(p):
+            servers.append(p.name)
+    return sorted(servers)
 
 
 def get_world_name(server_dir: Path) -> str:
-    """Read the server's world name from server.properties."""
+    """Read the server's world name from server.properties or a world directory."""
     props = server_dir / "server.properties"
-    if not props.is_file():
-        return "world"
+    if props.is_file():
+        with props.open() as f:
+            for raw in f:
+                line = raw.strip()
+                if not line or line.startswith(("#", "!")):
+                    continue
 
-    with props.open() as f:
-        for raw in f:
-            line = raw.lstrip().rstrip("\r\n")
-            if not line or line.startswith(("#", "!")):
-                continue
+                key, sep, value = line.partition("=")
+                if sep and key.strip() == "level-name":
+                    name = value.strip()
+                    if name:
+                        return name
+                    break
 
-            key, sep, value = line.partition("=")
-            if sep and key.strip() == "level-name":
-                return value.lstrip(" ")
-
+    worlds = find_world_directories(server_dir)
+    if len(worlds) == 1:
+        return worlds[0].name
+    if len(worlds) > 1:
+        names = ", ".join(p.name for p in worlds)
+        raise ValueError(
+            f"multiple world directories found ({names}); "
+            "cannot infer world name without server.properties"
+        )
     return "world"
 
 
@@ -306,11 +332,11 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     """Parse arguments and execute archive or server listing."""
     try:
         parser = build_parser()
-        args = parser.parse_args()
+        args = parser.parse_args(argv)
 
         servers_dir = args.servers_dir
 
