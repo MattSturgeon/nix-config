@@ -618,7 +618,9 @@ def install_resourcepack(
     return target
 
 
-def cmd_update_or_upgrade(args: argparse.Namespace) -> int:
+def discover_server_packs(
+    args: argparse.Namespace,
+) -> tuple[Path, Path, list[DatapackRef], ResourcepackRef | None]:
     datapacks_dir, resourcepacks_dir = resolve_directories(args)
     if not datapacks_dir.is_dir() and not resourcepacks_dir.is_dir():
         raise Error(
@@ -632,6 +634,29 @@ def cmd_update_or_upgrade(args: argparse.Namespace) -> int:
         paths = ", ".join(str(ref.path) for ref in resourcepack_refs)
         raise Error(f"Found multiple Vanilla Tweaks resourcepacks in {resourcepacks_dir}: {paths}")
     resourcepack_ref = resourcepack_refs[0] if resourcepack_refs else None
+    return datapacks_dir, resourcepacks_dir, datapack_refs, resourcepack_ref
+
+
+def cmd_list(args: argparse.Namespace) -> int:
+    datapacks_dir, resourcepacks_dir, datapack_refs, resourcepack_ref = discover_server_packs(args)
+    if not datapack_refs and resourcepack_ref is None:
+        print("No Vanilla Tweaks packs found.")
+        return 0
+
+    if datapack_refs:
+        print(f"Datapacks in {datapacks_dir}:")
+        for ref in datapack_refs:
+            print(f"  {ref.name} v{ref.version} (MC {ref.minecraft})")
+    if resourcepack_ref is not None:
+        print(f"Resourcepacks in {resourcepacks_dir}:")
+        print(f"  {resourcepack_ref.path.name} (MC {resourcepack_ref.minecraft}):")
+        for name in sorted(resourcepack_ref.packs):
+            print(f"    {name}")
+    return 0
+
+
+def cmd_update_or_upgrade(args: argparse.Namespace) -> int:
+    datapacks_dir, resourcepacks_dir, datapack_refs, resourcepack_ref = discover_server_packs(args)
     if not datapack_refs and resourcepack_ref is None:
         raise Error(f"No Vanilla Tweaks packs found in {datapacks_dir} or {resourcepacks_dir}")
 
@@ -757,6 +782,19 @@ def cmd_update_or_upgrade(args: argparse.Namespace) -> int:
     return 0
 
 
+def add_directory_options(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--datapacks-dir",
+        type=Path,
+        help="override the datapacks directory derived from --server-dir",
+    )
+    parser.add_argument(
+        "--resourcepacks-dir",
+        type=Path,
+        help="override the resourcepacks directory derived from --server-dir",
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="vanilla-tweaks",
@@ -781,6 +819,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     subparsers = parser.add_subparsers(dest="command", required=True)
 
+    list_parser = subparsers.add_parser("list", help="list installed Vanilla Tweaks packs")
+    add_directory_options(list_parser)
+
     for command, help_text in (
         ("update", "refresh installed packs for their current Minecraft version"),
         ("upgrade", "retarget installed packs to another Minecraft version"),
@@ -797,16 +838,7 @@ def build_parser() -> argparse.ArgumentParser:
             action="store_true",
             help="resolve and report planned changes without downloading packs or modifying files",
         )
-        subparser.add_argument(
-            "--datapacks-dir",
-            type=Path,
-            help="override the datapacks directory derived from --server-dir",
-        )
-        subparser.add_argument(
-            "--resourcepacks-dir",
-            type=Path,
-            help="override the resourcepacks directory derived from --server-dir",
-        )
+        add_directory_options(subparser)
         subparser.add_argument(
             "--resourcepack-filename",
             help="override the resourcepack filename template ({minecraft} is replaced)",
@@ -815,10 +847,12 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     try:
+        if args.command == "list":
+            return cmd_list(args)
         return cmd_update_or_upgrade(args)
     except (Error, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
