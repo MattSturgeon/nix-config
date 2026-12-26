@@ -40,33 +40,45 @@ class ProgressFile:
         return data
 
 
+def find_world_directories(server_dir: Path) -> list[Path]:
+    """Return immediate subdirectories that look like Minecraft worlds."""
+    try:
+        children = list(server_dir.iterdir())
+    except OSError:
+        return []
+    return sorted(p for p in children if p.is_dir() and (p / "level.dat").is_file())
+
+
 def list_servers(servers_dir: Path) -> list[str]:
-    """Return a sorted list of server directories containing server.properties."""
+    """Return a sorted list of server directories."""
     if not servers_dir.is_dir():
         return []
-    return sorted(
-        p.name
-        for p in servers_dir.iterdir()
-        if p.is_dir() and (p / "server.properties").is_file()
-    )
+    servers = []
+    for p in servers_dir.iterdir():
+        if not p.is_dir():
+            continue
+        if (p / "server.properties").is_file() or find_world_directories(p):
+            servers.append(p.name)
+    return sorted(servers)
 
 
 def get_world_name(server_dir: Path) -> str:
-    """Read the server's world name from server.properties."""
+    """Read the server's world name from server.properties or a world directory."""
     props = server_dir / "server.properties"
-    if not props.is_file():
-        return "world"
+    if props.is_file():
+        with props.open() as f:
+            for raw in f:
+                line = raw.lstrip().rstrip("\r\n")
+                if not line or line.startswith(("#", "!")):
+                    continue
 
-    with props.open() as f:
-        for raw in f:
-            line = raw.lstrip().rstrip("\r\n")
-            if not line or line.startswith(("#", "!")):
-                continue
+                key, sep, value = line.partition("=")
+                if sep and key.strip() == "level-name":
+                    return value.lstrip(" ")
 
-            key, sep, value = line.partition("=")
-            if sep and key.strip() == "level-name":
-                return value.lstrip(" ")
-
+    worlds = find_world_directories(server_dir)
+    if len(worlds) == 1:
+        return worlds[0].name
     return "world"
 
 

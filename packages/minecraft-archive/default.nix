@@ -68,16 +68,21 @@ python3.pkgs.buildPythonApplication {
     help=$("$out/bin/mc-archive" --help)
     [[ "$help" == *"usage: mc-archive"* ]]
 
-    mkdir -p ./srv/{foo,bar,baz}/world
-    touch ./srv/{foo,bar,baz}/server.properties
+    mkdir -p ./srv/{foo,bar,baz}/world ./srv/qux/survival
+    touch ./srv/foo/world/level.dat ./srv/bar/server.properties
+    touch ./srv/baz/world/level.dat ./srv/qux/survival/level.dat
     servers=( $("$out/bin/mc-archive" --servers ./srv --list-servers) )
-    [ "''${#servers[@]}" = 3 ]
+    [ "''${#servers[@]}" = 4 ]
     [ "''${servers[0]}" = "bar" ]
     [ "''${servers[1]}" = "baz" ]
     [ "''${servers[2]}" = "foo" ]
+    [ "''${servers[3]}" = "qux" ]
 
     "$out/bin/mc-archive" --servers ./srv foo
     [ -f foo-*.tar.gz ]
+
+    "$out/bin/mc-archive" --servers ./srv qux
+    [ -f qux-*.tar.gz ]
 
     runHook postInstallCheck
   '';
