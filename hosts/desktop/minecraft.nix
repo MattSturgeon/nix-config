@@ -9,9 +9,13 @@
 let
   inherit (pkgs.stdenv.hostPlatform) system;
   inherit (inputs.nix-minecraft.legacyPackages.${system}) minecraftServers;
-  inherit (self.packages.${system}) quad-modpack vanilla-tweaks;
+  inherit (self.packages.${system}) quad-modpack;
 
   minecraft-archive = self.packages.${system}.minecraft-archive.overrideAttrs {
+    serversDir = config.services.minecraft-servers.dataDir;
+  };
+
+  vanilla-tweaks = self.packages.${system}.vanilla-tweaks.overrideAttrs {
     serversDir = config.services.minecraft-servers.dataDir;
   };
 in
