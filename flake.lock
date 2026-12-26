@@ -140,6 +140,26 @@
         "type": "github"
       }
     },
+    "minecraft-bedrock": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798464097,
+        "narHash": "sha256-n0P7D6jAF77MMvSpsEiEDTFI27Csuuqq+u/oP4LGkjM=",
+        "owner": "Wyze3306",
+        "repo": "BedrockOnLinux",
+        "rev": "70d8911141878cd53d59f15e4da609ba03b9b2e5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Wyze3306",
+        "repo": "BedrockOnLinux",
+        "type": "github"
+      }
+    },
     "nix-github-actions": {
       "inputs": {
         "nixpkgs": [
@@ -320,6 +340,7 @@
         "hardware": "hardware",
         "home-manager": "home-manager",
         "impermanence": "impermanence",
+        "minecraft-bedrock": "minecraft-bedrock",
         "nix-github-actions": "nix-github-actions",
         "nix-jetbrains-plugins": "nix-jetbrains-plugins",
         "nix-minecraft": "nix-minecraft",
