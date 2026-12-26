@@ -48,8 +48,8 @@ python3.pkgs.buildPythonApplication {
   ];
 
   postPatch = ''
-    # Render $serversDir as a python string literal
-    serversDirPy=$(python3 -c 'import sys; print(repr(sys.argv[1]))' "$serversDir")
+    # Render $serversDir as a double-quoted Python string literal.
+    serversDirPy=$(${python3.interpreter} -c 'import json, sys; print(json.dumps(sys.argv[1]))' "$serversDir")
     substituteInPlace main.py --replace-fail 'Path("/srv/minecraft")' "Path($serversDirPy)"
   '';
 
@@ -60,27 +60,7 @@ python3.pkgs.buildPythonApplication {
       --zsh <(register-python-argcomplete mc-archive --shell zsh)
   '';
 
-  doInstallCheck = true;
-
-  installCheckPhase = ''
-    runHook preInstallCheck
-
-    help=$("$out/bin/mc-archive" --help)
-    [[ "$help" == *"usage: mc-archive"* ]]
-
-    mkdir -p ./srv/{foo,bar,baz}/world
-    touch ./srv/{foo,bar,baz}/server.properties
-    servers=( $("$out/bin/mc-archive" --servers ./srv --list-servers) )
-    [ "''${#servers[@]}" = 3 ]
-    [ "''${servers[0]}" = "bar" ]
-    [ "''${servers[1]}" = "baz" ]
-    [ "''${servers[2]}" = "foo" ]
-
-    "$out/bin/mc-archive" --servers ./srv foo
-    [ -f foo-*.tar.gz ]
-
-    runHook postInstallCheck
-  '';
+  nativeCheckInputs = [ python3.pkgs.pytestCheckHook ];
 
   meta = {
     inherit (pyproject.project) description;
